@@ -181,6 +181,48 @@ class RedHatConsoleAuth:
         """Make an authenticated DELETE request."""
         return self.make_authenticated_request('DELETE', url, **kwargs)
 
+    def get_running_clusters(self, limit: int = 10) -> Dict:
+        """
+        Fetch running OpenShift clusters from Red Hat Cluster Manager.
+
+        Args:
+            limit: Maximum number of clusters to return (default: 10)
+
+        Returns:
+            Dictionary containing cluster information with the following structure:
+            {
+                'kind': 'ClusterList',
+                'page': 1,
+                'size': <number of clusters returned>,
+                'total': <total number of running clusters>,
+                'items': [<list of cluster objects>]
+            }
+
+        Raises:
+            requests.exceptions.RequestException: If API request fails.
+
+        Example:
+            >>> auth_client = create_client()
+            >>> clusters = auth_client.get_running_clusters(limit=10)
+            >>> for cluster in clusters['items']:
+            ...     print(f"Cluster: {cluster['name']} - State: {cluster['state']}")
+        """
+        # OpenShift Cluster Manager API endpoint
+        url = "https://api.openshift.com/api/clusters_mgmt/v1/clusters"
+
+        # Query parameters to filter for running clusters and limit results
+        params = {
+            'size': limit,
+            'search': "state='ready'"  # Filter for running/ready clusters
+        }
+
+        try:
+            response = self.get(url, params=params, timeout=30)
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            print(f"Error fetching clusters: {e}")
+            raise
+
 
 def create_client(client_id: Optional[str] = None, client_secret: Optional[str] = None) -> RedHatConsoleAuth:
     """
