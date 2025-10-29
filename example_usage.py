@@ -171,6 +171,58 @@ def example_custom_requests():
     print("  - All standard requests library options")
 
 
+def example_fetch_clusters():
+    """Example fetching running OpenShift clusters"""
+    print("\n" + "=" * 70)
+    print("Example 7: Fetch Running OpenShift Clusters")
+    print("=" * 70)
+
+    import requests
+
+    client = create_client()
+
+    try:
+        print("Fetching first 10 running clusters from OpenShift Cluster Manager...")
+        clusters = client.get_running_clusters(limit=10)
+
+        print(f"\n✓ Successfully retrieved cluster information")
+        print(f"  Total running clusters: {clusters.get('total', 0)}")
+        print(f"  Clusters returned: {clusters.get('size', 0)}")
+
+        if clusters.get('items'):
+            print(f"\nCluster Details:")
+            print("-" * 70)
+            for idx, cluster in enumerate(clusters['items'], 1):
+                print(f"\n{idx}. {cluster.get('name', 'N/A')}")
+                print(f"   ID: {cluster.get('id', 'N/A')}")
+                print(f"   State: {cluster.get('state', 'N/A')}")
+                print(f"   Region: {cluster.get('region', {}).get('id', 'N/A')}")
+                print(f"   Version: {cluster.get('version', {}).get('raw_id', 'N/A')}")
+                print(f"   Created: {cluster.get('creation_timestamp', 'N/A')}")
+        else:
+            print("\nNo running clusters found.")
+
+        # Show raw JSON structure (first cluster only)
+        if clusters.get('items'):
+            print("\n" + "-" * 70)
+            print("Sample cluster data (first cluster):")
+            print("-" * 70)
+            print(json.dumps(clusters['items'][0], indent=2))
+
+    except requests.exceptions.HTTPError as e:
+        print(f"✗ HTTP Error: {e.response.status_code}")
+        if e.response.status_code == 401:
+            print("  Authentication failed. Please check your credentials.")
+        elif e.response.status_code == 403:
+            print("  Access forbidden. Your service account may not have cluster access.")
+        else:
+            print(f"  Error details: {e}")
+    except requests.exceptions.RequestException as e:
+        print(f"✗ Request Error: {e}")
+    except Exception as e:
+        print(f"✗ Error: {e}")
+
+
 def main():
     """Run all examples"""
     print("\n" + "=" * 70)
@@ -184,6 +236,7 @@ def main():
         example_token_refresh()
         example_error_handling()
         example_custom_requests()
+        example_fetch_clusters()
 
         print("\n" + "=" * 70)
         print("All examples completed!")
